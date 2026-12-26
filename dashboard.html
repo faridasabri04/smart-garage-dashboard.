@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team 5 Smart Garage - Dashboard</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b1422; --bg-2: #0f1b2d;
+    --surface: #13223a; --surface-2: #182b47; --line: rgba(255,255,255,0.08); --line-2: rgba(255,255,255,0.14);
+    --ink: #eaf1f8; --ink-2: #9fb1c6; --ink-3: #6f839b;
+    --teal: #22c3b0; --teal-2: #63e0d0; --blue: #4b9cff; --amber: #f6b443; --coral: #ff6b6b; --violet: #9b8cff;
+    --good: #2fd17a; --warning: #f6b443; --critical: #ff5d5d;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; color: var(--ink);
+    font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background:
+      radial-gradient(1100px 600px at 85% -10%, rgba(34,195,176,0.16), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(75,156,255,0.14), transparent 60%),
+      linear-gradient(180deg, var(--bg-2), var(--bg) 60%);
+    background-attachment: fixed;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- Header ---------- */
+  header { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(14px);
+           background: rgba(11,20,34,0.72); border-bottom: 1px solid var(--line); }
+  .hbar { display: flex; align-items: center; gap: 14px 20px; flex-wrap: wrap; padding: 14px 0; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+          background: linear-gradient(135deg, var(--teal), var(--blue)); box-shadow: 0 6px 20px rgba(34,195,176,0.35); }
+  .logo svg { width: 24px; height: 24px; }
+  .brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: .01em; }
+  .brand .tag { font-size: 12px; color: var(--ink-2); }
+  .spacer { flex: 1; }
+  #updated { font-size: 12.5px; color: var(--ink-2); }
+  .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); margin-right: 6px; vertical-align: 1px; }
+  .live.on { background: var(--good); box-shadow: 0 0 0 0 rgba(47,209,122,.6); animation: ping 1.8s infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(47,209,122,.55); } 80%,100% { box-shadow: 0 0 0 9px rgba(47,209,122,0); } }
+
+  /* ---------- Pills & buttons ---------- */
+  .pill { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px;
+          padding: 5px 12px 5px 10px; border-radius: 999px; border: 1px solid var(--line-2);
+          background: rgba(255,255,255,0.04); width: fit-content; color: var(--ink-2); }
+  .pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); }
+  .pill.good { color: #7ff0b0; border-color: rgba(47,209,122,.35); background: rgba(47,209,122,.10); }
+  .pill.good .dot { background: var(--good); }
+  .pill.warning { color: #ffd38a; border-color: rgba(246,180,67,.4); background: rgba(246,180,67,.10); }
+  .pill.warning .dot { background: var(--warning); }
+  .pill.critical { color: #ffb0b0; border-color: rgba(255,93,93,.45); background: rgba(255,93,93,.12); }
+  .pill.critical .dot { background: var(--critical); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  button { font: inherit; font-weight: 600; font-size: 13.5px; padding: 9px 16px; border-radius: 11px; cursor: pointer;
+           border: 1px solid var(--line-2); background: rgba(255,255,255,0.05); color: var(--ink); transition: .15s; }
+  button:hover { background: rgba(255,255,255,0.10); }
+  button.primary { background: linear-gradient(135deg, var(--teal), #1a9fd0); border-color: transparent; color: #04141a; }
+  button.primary:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .5; cursor: default; }
+
+  /* ---------- Settings ---------- */
+  #settings { display: none; gap: 10px; flex-wrap: wrap; align-items: center; padding: 0 0 14px; }
+  #settings.open { display: flex; }
+  #settings input { font: inherit; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--line-2);
+                    background: rgba(0,0,0,0.25); color: var(--ink); min-width: 260px; flex: 1; outline: none; }
+  #settings input:focus { border-color: var(--teal); }
+  #error { color: #ffb0b0; font-size: 13px; width: 100%; }
+
+  /* ---------- Hero ---------- */
+  .hero { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; padding: 30px 0 22px; }
+  .hero h2 { margin: 0 0 6px; font-size: 30px; line-height: 1.15; font-weight: 750; }
+  .hero h2 span { background: linear-gradient(90deg, var(--teal-2), var(--blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { margin: 0; color: var(--ink-2); max-width: 560px; }
+  .flow { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; }
+  .flow .step { padding: 8px 11px; white-space: nowrap; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: var(--ink);
+                background: var(--surface); border: 1px solid var(--line); }
+  .flow .step b { display: block; font-size: 10.5px; letter-spacing: .08em; color: var(--ink-3); font-weight: 700; }
+  .flow .arr { color: var(--teal); font-weight: 700; }
+
+  /* ---------- Summary strip ---------- */
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .sum { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px;
+         background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+  .sum .ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+  .sum .ic svg { width: 20px; height: 20px; }
+  .sum .lbl { font-size: 11.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .07em; font-weight: 700; }
+  .sum .val { font-weight: 700; font-size: 14.5px; }
+  .sum.alarm { border-color: rgba(255,93,93,.5); background: rgba(255,93,93,.08); }
+
+  /* ---------- Cards ---------- */
+  main { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 44px; }
+  .card { position: relative; overflow: hidden; border-radius: var(--radius); padding: 20px 22px 18px;
+          background: linear-gradient(180deg, var(--surface-2), var(--surface));
+          border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(0,0,0,0.28);
+          display: flex; flex-direction: column; gap: 12px; transition: border-color .3s, box-shadow .3s, opacity .3s; }
+  .card::before { content: ""; position: absolute; inset: -1px -1px auto auto; width: 220px; height: 220px; border-radius: 50%;
+                  background: radial-gradient(circle, var(--glow, rgba(34,195,176,.18)), transparent 65%); transform: translate(35%, -45%); pointer-events: none; }
+  .card.stale { opacity: .55; }
+  .card.alarm { border-color: rgba(255,93,93,.6); box-shadow: 0 0 0 1px rgba(255,93,93,.25), 0 18px 50px rgba(255,93,93,.18); --glow: rgba(255,93,93,.28); }
+  .chead { display: flex; align-items: center; gap: 12px; }
+  .badge { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+  .badge svg { width: 22px; height: 22px; }
+  .chead h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
+  .chead .sensor { font-size: 12px; color: var(--ink-3); }
+  .chead .pill { margin-left: auto; }
+  .row { display: flex; align-items: center; gap: 18px; }
+  .big { font-size: 46px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .big small { font-size: 16px; font-weight: 600; color: var(--ink-2); margin-left: 6px; letter-spacing: 0; }
+  .meta { color: var(--ink-3); font-size: 12px; margin-top: auto; display: flex; align-items: center; gap: 6px; }
+  .meta::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
+
+  /* Node 1: parking track */
+  .park { position: relative; height: 54px; border-radius: 12px; background: rgba(0,0,0,0.25); border: 1px solid var(--line); overflow: hidden; }
+  .park .zones { position: absolute; inset: 0; display: flex; }
+  .park .zones div { height: 100%; }
+  .park .z-go { flex: 100; background: linear-gradient(90deg, rgba(47,209,122,.05), rgba(47,209,122,.18)); }
+  .park .z-slow { flex: 30; background: rgba(246,180,67,.20); }
+  .park .z-stop { flex: 20; background: rgba(255,93,93,.26); }
+  .park .wall { position: absolute; right: 0; top: 0; bottom: 0; width: 8px;
+                background: repeating-linear-gradient(45deg, #ffcf5a 0 6px, #2a2a2a 6px 12px); }
+  .park .car { position: absolute; top: 50%; width: 54px; height: 26px; transform: translate(-100%, -50%); transition: left .6s cubic-bezier(.2,.8,.2,1); }
+  .park .lbls span { position: absolute; bottom: 3px; font-size: 10px; color: var(--ink-3); transform: translateX(-50%); }
+
+  /* Node 2: garage door */
+  .garage { width: 120px; height: 96px; flex: none; position: relative; }
+  .garage .roof { position: absolute; left: 0; right: 0; top: 0; height: 22px; background: #2a3d5c; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
+  .garage .frame { position: absolute; left: 6px; right: 6px; top: 22px; bottom: 0; background: #0a121f; border: 3px solid #2a3d5c; border-bottom: none; overflow: hidden; }
+  .garage .door { position: absolute; left: 0; right: 0; top: 0; height: 100%;
+                  background: repeating-linear-gradient(180deg, #4a6386 0 12px, #3a5172 12px 14px); transition: height .8s cubic-bezier(.2,.8,.2,1); }
+  .garage.open .door { height: 16%; }
+  .garage .inside { position: absolute; left: 50%; bottom: 6px; width: 56px; transform: translateX(-50%); opacity: .55; }
+
+  /* Gauges */
+  .gauge { width: 150px; flex: none; position: relative; padding-bottom: 18px; }
+  .gauge svg { width: 150px; height: 92px; display: block; }
+  .gauge .lim { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 11px; color: var(--ink-3); }
+
+  /* Sparkline */
+  .spark { position: relative; height: 72px; }
+  .spark svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .tip { position: absolute; pointer-events: none; background: #0a1322; color: var(--ink);
+         border: 1px solid var(--line-2); border-radius: 8px; padding: 4px 9px; font-size: 12px; white-space: nowrap;
+         box-shadow: 0 6px 18px rgba(0,0,0,.4); transform: translate(-50%, -120%); display: none; }
+
+  /* Buzzer */
+  .buzz { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 13px;
+          background: rgba(0,0,0,0.22); border: 1px solid var(--line); flex-wrap: wrap; }
+  .spk { width: 34px; height: 34px; flex: none; }
+  .spk .w { opacity: 0; }
+  .buzz.on .spk .w { animation: wave 1.1s infinite; }
+  .buzz.on .spk .w2 { animation-delay: .25s; }
+  @keyframes wave { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+  .buzz .bl { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .07em; font-weight: 700; }
+  .buzz b { font-size: 14px; }
+  .buzz.on { border-color: rgba(255,93,93,.5); background: rgba(255,93,93,.10); }
+  .btns { display: flex; gap: 8px; margin-left: auto; }
+
+  /* Table */
+  details { grid-column: 1 / -1; border-radius: var(--radius); padding: 14px 20px; background: rgba(255,255,255,0.03); border: 1px solid var(--line); }
+  summary { cursor: pointer; font-weight: 650; color: var(--ink-2); }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-3); font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; }
+  td:first-child { color: var(--teal-2); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+
+  footer { color: var(--ink-3); font-size: 12px; text-align: center; padding: 0 0 30px; }
+
+  @media (max-width: 1100px) {
+    .hero { grid-template-columns: 1fr; } .flow { justify-content: flex-start; flex-wrap: wrap; }
+  }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; } .summary { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 0 16px; } .big { font-size: 38px; } .row { flex-wrap: wrap; }
+    .summary { grid-template-columns: 1fr 1fr; } .btns { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#04141a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5V20H3z"/><path d="M7 20v-6h10v6"/><path d="M7 17h10"/></svg>
+        </div>
+        <div>
+          <h1>Smart Garage</h1>
+          <div class="tag">Team 5 · CSE 464 Internet of Things</div>
+        </div>
+      </div>
+      <span id="gw" class="pill"><span class="dot"></span><span>Gateway: waiting</span></span>
+      <div class="spacer"></div>
+      <span id="updated"><span class="live" id="liveDot"></span><span id="updatedText">Not connected</span></span>
+      <button id="gear" title="Settings">⚙ Settings</button>
+    </div>
+    <div id="settings">
+      <input id="api" placeholder="Lambda Function URL, e.g. https://abc123.lambda-url.eu-north-1.on.aws/">
+      <input id="key" type="password" placeholder="Dashboard key (DASH_KEY)" style="max-width:240px;min-width:170px">
+      <button class="primary" id="save">Save</button>
+      <span id="error"></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <h2>Your garage, <span>live</span>.</h2>
+      <p>Four Zigbee sensor nodes report to an ESP32-C6 gateway, which publishes to AWS IoT Core. Readings refresh every 3 seconds, and the Node 3 and Node 4 buzzers can be controlled from here.</p>
+    </div>
+    <div class="flow" aria-label="Data path">
+      <div class="step"><b>EDGE</b>4 Zigbee nodes</div><span class="arr">→</span>
+      <div class="step"><b>FOG</b>ESP32-C6 gateway</div><span class="arr">→</span>
+      <div class="step"><b>CLOUD</b>AWS IoT Core</div><span class="arr">→</span>
+      <div class="step"><b>APP</b>Dashboard</div>
+    </div>
+  </section>
+
+  <section class="summary" aria-label="Summary">
+    <div class="sum" id="s1"><div class="ic" style="background:rgba(75,156,255,.15)"><svg viewBox="0 0 24 24" fill="none" stroke="#4b9cff" stroke-width="2" stroke-linecap="round"><path d="M3 12h14"/><path d="m13 8 4 4-4 4"/><path d="M21 5v14"/></svg></div><div><div class="lbl">Parking</div><div class="val" id="s1v">–</div></div></div>
+    <div class="sum" id="s2"><div class="ic" style="background:rgba(155,140,255,.15)"><svg viewBox="0 0 24 24" fill="none" stroke="#9b8cff" stroke-width="2" stroke-linecap="round"><path d="M4 21V9l8-5 8 5v12"/><path d="M8 21v-9h8v9"/></svg></div><div><div class="lbl">Door</div><div class="val" id="s2v">–</div></div></div>
+    <div class="sum" id="s3"><div class="ic" style="background:rgba(246,180,67,.15)"><svg viewBox="0 0 24 24" fill="none" stroke="#f6b443" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg></div><div><div class="lbl">Temperature</div><div class="val" id="s3v">–</div></div></div>
+    <div class="sum" id="s4"><div class="ic" style="background:rgba(34,195,176,.15)"><svg viewBox="0 0 24 24" fill="none" stroke="#22c3b0" stroke-width="2" stroke-linecap="round"><path d="M4 16a4 4 0 0 1 1-7.9A6 6 0 0 1 16.7 7 4.5 4.5 0 0 1 19 15.6"/><path d="M8 19h8M10 22h4"/></svg></div><div><div class="lbl">Air (CO)</div><div class="val" id="s4v">–</div></div></div>
+  </section>
+
+  <main>
+    <!-- Node 1 -->
+    <section class="card" id="c1" style="--glow: rgba(75,156,255,.18)">
+      <div class="chead">
+        <div class="badge" style="background:rgba(75,156,255,.15)"><svg viewBox="0 0 24 24" fill="none" stroke="#4b9cff" stroke-width="2" stroke-linecap="round"><path d="M3 12h14"/><path d="m13 8 4 4-4 4"/><path d="M21 5v14"/></svg></div>
+        <div><h3>Node 1 · Parking assist</h3><div class="sensor">VL53L0X laser distance</div></div>
+        <span class="pill" id="distState"><span class="dot"></span><span>–</span></span>
+      </div>
+      <div class="big" id="dist">–<small>cm</small></div>
+      <div class="park" aria-hidden="true">
+        <div class="zones"><div class="z-go"></div><div class="z-slow"></div><div class="z-stop"></div></div>
+        <svg class="car" id="car" viewBox="0 0 54 26" style="left:10%"><path d="M4 18v-5l6-7h22l9 7h7a2 2 0 0 1 2 2v3z" fill="#4b9cff"/><path d="M13 8h8v5h-12zM24 8h7l6 5H24z" fill="#cfe4ff" opacity=".85"/><circle cx="14" cy="19" r="4" fill="#0a121f" stroke="#9fb1c6" stroke-width="2"/><circle cx="40" cy="19" r="4" fill="#0a121f" stroke="#9fb1c6" stroke-width="2"/></svg>
+        <div class="wall"></div>
+        <div class="lbls"><span style="left:30px">150 cm</span><span style="left:66.7%">50</span><span style="left:86.7%">20</span><span style="left:calc(100% - 18px)">0</span></div>
+      </div>
+      <div class="spark" id="sp1"></div>
+      <div class="meta" id="m1">No data yet</div>
+    </section>
+
+    <!-- Node 2 -->
+    <section class="card" id="c2" style="--glow: rgba(155,140,255,.18)">
+      <div class="chead">
+        <div class="badge" style="background:rgba(155,140,255,.15)"><svg viewBox="0 0 24 24" fill="none" stroke="#9b8cff" stroke-width="2" stroke-linecap="round"><path d="M4 21V9l8-5 8 5v12"/><path d="M8 21v-9h8v9"/><path d="M8 15h8M8 18h8"/></svg></div>
+        <div><h3>Node 2 · Garage door</h3><div class="sensor">MPU-6050 tilt</div></div>
+        <span class="pill" id="doorState"><span class="dot"></span><span>–</span></span>
+      </div>
+      <div class="row">
+        <div class="garage" id="garage" aria-hidden="true">
+          <div class="roof"></div>
+          <div class="frame">
+            <svg class="inside" viewBox="0 0 54 26"><path d="M4 18v-5l6-7h22l9 7h7a2 2 0 0 1 2 2v3z" fill="#4b9cff"/><circle cx="14" cy="19" r="4" fill="#0a121f"/><circle cx="40" cy="19" r="4" fill="#0a121f"/></svg>
+            <div class="door"></div>
+          </div>
+        </div>
+        <div>
+          <div class="big" id="door">–</div>
+          <div style="color:var(--ink-2);font-size:13px;margin-top:8px"><span id="doorIcon" aria-hidden="true">🚪</span> Open below 30°, closed above 60°</div>
+        </div>
+      </div>
+      <div class="meta" id="m2">No data yet</div>
+    </section>
+
+    <!-- Node 3 -->
+    <section class="card" id="c3" style="--glow: rgba(246,180,67,.18)">
+      <div class="chead">
+        <div class="badge" style="background:rgba(246,180,67,.15)"><svg viewBox="0 0 24 24" fill="none" stroke="#f6b443" stroke-width="2" stroke-linecap="round"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg></div>
+        <div><h3>Node 3 · Temperature</h3><div class="sensor">DS18B20 · 1-Wire</div></div>
+        <span class="pill" id="tempState"><span class="dot"></span><span>–</span></span>
+      </div>
+      <div class="row">
+        <div class="gauge" id="g3"></div>
+        <div class="big" id="temp">–<small>°C</small></div>
+      </div>
+      <div class="spark" id="sp3"></div>
+      <div class="buzz" id="bz3">
+        <svg class="spk" viewBox="0 0 34 34" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M6 13h5l7-6v20l-7-6H6z" fill="#f6b443" stroke="#f6b443" stroke-width="1.5" stroke-linejoin="round"/><path class="w" d="M22 12a6 6 0 0 1 0 10" stroke="#ff8a8a" stroke-width="2.2"/><path class="w w2" d="M25.5 8.5a11 11 0 0 1 0 17" stroke="#ff8a8a" stroke-width="2.2"/></svg>
+        <div><div class="bl">Buzzer</div><b id="buzzer3">–</b></div>
+        <div class="btns">
+          <button class="primary" id="b3On">Buzzer ON</button>
+          <button id="b3Off">Buzzer OFF</button>
+        </div>
+      </div>
+      <div class="meta" id="m3">No data yet</div>
+    </section>
+
+    <!-- Node 4 -->
+    <section class="card" id="c4" style="--glow: rgba(34,195,176,.18)">
+      <div class="chead">
+        <div class="badge" style="background:rgba(34,195,176,.15)"><svg viewBox="0 0 24 24" fill="none" stroke="#22c3b0" stroke-width="2" stroke-linecap="round"><path d="M4 16a4 4 0 0 1 1-7.9A6 6 0 0 1 16.7 7 4.5 4.5 0 0 1 19 15.6"/><path d="M8 19h8M10 22h4"/></svg></div>
+        <div><h3>Node 4 · Carbon monoxide</h3><div class="sensor">MQ-7 + ADS1115</div></div>
+        <span class="pill" id="coState"><span class="dot"></span><span>–</span></span>
+      </div>
+      <div class="row">
+        <div class="gauge" id="g4"></div>
+        <div class="big" id="co">–<small>× clean air</small></div>
+      </div>
+      <div class="spark" id="sp4"></div>
+      <div class="buzz" id="bz4">
+        <svg class="spk" viewBox="0 0 34 34" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M6 13h5l7-6v20l-7-6H6z" fill="#22c3b0" stroke="#22c3b0" stroke-width="1.5" stroke-linejoin="round"/><path class="w" d="M22 12a6 6 0 0 1 0 10" stroke="#ff8a8a" stroke-width="2.2"/><path class="w w2" d="M25.5 8.5a11 11 0 0 1 0 17" stroke="#ff8a8a" stroke-width="2.2"/></svg>
+        <div><div class="bl">Buzzer</div><b id="buzzer">–</b></div>
+        <div class="btns">
+          <button class="primary" id="bOn">Buzzer ON</button>
+          <button id="bOff">Buzzer OFF</button>
+        </div>
+      </div>
+      <div class="meta" id="m4">No data yet</div>
+    </section>
+
+    <details>
+      <summary>Latest readings as a table</summary>
+      <table><thead><tr><th>Topic</th><th>Value</th><th>Received</th></tr></thead><tbody id="tbl"></tbody></table>
+    </details>
+  </main>
+  <footer>Smart Garage · Team 5 · Galala University</footer>
+</div>
+
+<script>
+const STALE_MS = 90000, POLL_MS = 3000; // refresh every 3 s
+let api = "", key = "";
+const qs = new URLSearchParams(location.search);
+try { api = qs.get("api") || localStorage.getItem("t5_api") || ""; key = qs.get("key") || localStorage.getItem("t5_key") || ""; } catch (e) {}
+const $ = id => document.getElementById(id);
+$("api").value = api; $("key").value = key;
+if (!api) $("settings").classList.add("open");
+$("gear").onclick = () => $("settings").classList.toggle("open");
+$("save").onclick = () => {
+  api = $("api").value.trim(); key = $("key").value.trim();
+  try { localStorage.setItem("t5_api", api); localStorage.setItem("t5_key", key); } catch (e) {}
+  $("settings").classList.remove("open"); poll();
+};
+
+function url() { return api + (api.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key); }
+function ago(ts) {
+  if (!ts) return "never";
+  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  return s < 60 ? s + " s ago" : s < 3600 ? Math.round(s / 60) + " min ago" : new Date(ts).toLocaleString();
+}
+function setPill(el, level, text) { el.className = "pill " + (level || ""); el.lastElementChild.textContent = text; }
+function freshness(card, meta, row) {
+  const ts = row && row.ts;
+  $(card).classList.toggle("stale", !ts || Date.now() - ts > STALE_MS);
+  $(meta).textContent = ts ? "Updated " + ago(ts) + (Date.now() - ts > STALE_MS ? " · no recent data" : "") : "No data yet";
+}
+function setSum(id, text, alarm) { $(id + "v").textContent = text; $(id).classList.toggle("alarm", !!alarm); }
+
+/* Half-circle gauge with a threshold tick */
+function gauge(id, value, max, limit, color, limitText) {
+  const v = typeof value === "number" ? Math.max(0, Math.min(value, max)) : 0;
+  const R = 58, C = Math.PI * R, f = v / max, lf = limit / max;
+  const a = Math.PI * (1 - lf), tx = 75 + R * Math.cos(a), ty = 82 - R * Math.sin(a);
+  const tx2 = 75 + (R + 10) * Math.cos(a), ty2 = 82 - (R + 10) * Math.sin(a);
+  const col = value >= limit ? "var(--critical)" : color;
+  $(id).innerHTML =
+    `<svg viewBox="0 0 150 92" role="img" aria-label="${typeof value === "number" ? value : "no value"} of ${max}, alarm at ${limit}">
+      <path d="M17 82 A58 58 0 0 1 133 82" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round"/>
+      <path d="M17 82 A58 58 0 0 1 133 82" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round"
+            stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" style="transition:stroke-dasharray .6s"/>
+      <line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${tx2.toFixed(1)}" y2="${ty2.toFixed(1)}" stroke="var(--critical)" stroke-width="2.5" stroke-linecap="round"/>
+    </svg><div class="lim">alarm at ${limitText}</div>`;
+}
+
+/* Sparkline: line with soft area fill, hover crosshair + tooltip */
+function spark(id, rows, field, unit, digits, color) {
+  const box = $(id); box.innerHTML = "";
+  const pts = (rows || []).filter(r => typeof r[field] === "number");
+  if (pts.length < 2) return;
+  const W = box.clientWidth || 280, H = box.clientHeight || 72, P = 4;
+  let lo = Math.min(...pts.map(p => p[field])), hi = Math.max(...pts.map(p => p[field]));
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const t0 = pts[0].ts, t1 = pts[pts.length - 1].ts || t0 + 1;
+  const x = t => P + (W - 2 * P) * ((t - t0) / Math.max(1, t1 - t0));
+  const y = v => H - P - (H - 2 * P) * ((v - lo) / (hi - lo));
+  const ns = "http://www.w3.org/2000/svg", gid = "g" + id;
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `${field} over the last ${pts.length} readings, from ${lo.toFixed(digits)} to ${hi.toFixed(digits)} ${unit}`);
+  const line = pts.map((p, i) => (i ? "L" : "M") + x(p.ts).toFixed(1) + " " + y(p[field]).toFixed(1)).join(" ");
+  svg.innerHTML =
+    `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+     <path d="${line} L${x(t1).toFixed(1)} ${H} L${x(t0).toFixed(1)} ${H} Z" fill="url(#${gid})"/>
+     <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const cross = document.createElementNS(ns, "line");
+  Object.entries({y1: 0, y2: H, stroke: "rgba(255,255,255,.25)", "stroke-width": 1, visibility: "hidden"}).forEach(([k, v]) => cross.setAttribute(k, v));
+  const dot = document.createElementNS(ns, "circle");
+  Object.entries({r: 4.5, fill: color, stroke: "#0b1422", "stroke-width": 2, visibility: "hidden"}).forEach(([k, v]) => dot.setAttribute(k, v));
+  svg.append(cross, dot); box.append(svg);
+  const tip = document.createElement("div"); tip.className = "tip"; box.append(tip);
+  const hide = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.style.display = "none"; };
+  svg.addEventListener("pointermove", ev => {
+    const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) * (W / r.width);
+    let best = pts[0]; for (const p of pts) if (Math.abs(x(p.ts) - mx) < Math.abs(x(best.ts) - mx)) best = p;
+    const px = x(best.ts), py = y(best[field]);
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.setAttribute("visibility", "visible");
+    tip.textContent = best[field].toFixed(digits) + " " + unit + " · " + new Date(best.ts).toLocaleTimeString();
+    tip.style.left = (px * r.width / W) + "px"; tip.style.top = (py * r.height / H) + "px"; tip.style.display = "block";
+  });
+  svg.addEventListener("pointerleave", hide);
+}
+
+function render(d) {
+  const L = d.latest || {}, Hs = d.history || {};
+  // Gateway
+  const gw = L["gateway/status"];
+  setPill($("gw"), gw && gw.gateway === "online" ? "good" : "critical", "Gateway: " + (gw ? gw.gateway : "unknown"));
+
+  // Node 1 distance
+  const n1 = L["node1/distance"];
+  let close = false;
+  if (n1 && typeof n1.distance_cm === "number") {
+    const v = n1.distance_cm;
+    $("dist").firstChild.textContent = v.toFixed(1);
+    if (n1.too_close) { setPill($("distState"), "critical", "Distance is small!"); setSum("s1", "Too close", true); close = true; }
+    else if (v < 20) { setPill($("distState"), "critical", "STOP"); setSum("s1", "STOP · " + v.toFixed(0) + " cm", true); close = true; }
+    else if (v < 50) { setPill($("distState"), "warning", "Slow down"); setSum("s1", "Slow down · " + v.toFixed(0) + " cm"); }
+    else { setPill($("distState"), "good", "Keep going"); setSum("s1", "Clear · " + v.toFixed(0) + " cm"); }
+    const pos = 100 - Math.max(0, Math.min(v, 150)) / 150 * 100;      // 150 cm → left, 0 → wall
+    $("car").style.left = `calc(${Math.max(pos, 12).toFixed(1)}% - 8px)`;
+  } else if (n1) { $("dist").firstChild.textContent = "–"; setPill($("distState"), "", "Out of range"); setSum("s1", "Out of range"); $("car").style.left = "12%"; }
+  $("c1").classList.toggle("alarm", close);
+  spark("sp1", Hs["node1/distance"], "distance_cm", "cm", 1, "#4b9cff");
+  freshness("c1", "m1", n1);
+
+  // Node 2 door
+  const n2 = L["node2/door"];
+  if (n2) {
+    const open = n2.door === "open";
+    $("door").textContent = open ? "OPEN" : "CLOSED";
+    $("doorIcon").textContent = open ? "🔓" : "🔒";
+    $("garage").classList.toggle("open", open);
+    setPill($("doorState"), open ? "warning" : "good", open ? "Door is open" : "Door is closed");
+    setSum("s2", open ? "Open" : "Closed");
+  }
+  freshness("c2", "m2", n2);
+
+  // Node 3 temperature
+  const n3 = L["node3/temperature"];
+  if (n3 && typeof n3.temperature === "number") {
+    $("temp").firstChild.textContent = n3.temperature.toFixed(1);
+    setPill($("tempState"), n3.too_hot ? "critical" : "good", n3.too_hot ? "Temperature too high!" : "Normal");
+    setSum("s3", n3.temperature.toFixed(1) + " °C" + (n3.too_hot ? " · too hot" : ""), n3.too_hot);
+  }
+  gauge("g3", n3 && n3.temperature, 60, 40, "#f6b443", "40 °C");
+  $("c3").classList.toggle("alarm", !!(n3 && n3.too_hot));
+  spark("sp3", Hs["node3/temperature"], "temperature", "°C", 2, "#f6b443");
+  freshness("c3", "m3", n3);
+
+  // Node 4 CO + buzzer
+  const n4 = L["node4/co"];
+  if (n4 && typeof n4.co_level === "number") {
+    $("co").firstChild.textContent = n4.co_level.toFixed(2);
+    setPill($("coState"), n4.alarm ? "critical" : "good", n4.alarm ? "CO ALARM" : "Normal");
+    setSum("s4", n4.alarm ? "CO ALARM · " + n4.co_level.toFixed(1) + "×" : "Normal · " + n4.co_level.toFixed(1) + "×", n4.alarm);
+  }
+  gauge("g4", n4 && n4.co_level, 5, 3, "#22c3b0", "3× clean air");
+  $("c4").classList.toggle("alarm", !!(n4 && n4.alarm));
+  spark("sp4", Hs["node4/co"], "co_level", "× clean air", 2, "#22c3b0");
+  freshness("c4", "m4", n4);
+  $("buzzer3").textContent = buzzerText(3, L["node3/buzzer/state"], !!(n3 && n3.too_hot), "too hot");
+  $("buzzer").textContent  = buzzerText(4, L["node4/buzzer/state"], !!(n4 && n4.alarm), "CO alarm");
+  $("bz3").classList.toggle("on", /^(sounding|test ON)/.test($("buzzer3").textContent));
+  $("bz4").classList.toggle("on", /^(sounding|test ON)/.test($("buzzer").textContent));
+
+  // Table view
+  const rows = Object.entries(L).filter(([, v]) => v).map(([t, v]) => {
+    const { topic, ts, node, ...rest } = v;
+    return `<tr><td>${t}</td><td>${Object.entries(rest).map(([k, x]) => k + ": " + x).join(", ")}</td><td>${ago(ts)}</td></tr>`;
+  });
+  $("tbl").innerHTML = rows.join("") || "<tr><td colspan=3>No data</td></tr>";
+}
+
+function setUpdated(text, ok) { $("updatedText").textContent = text; $("liveDot").classList.toggle("on", ok); }
+
+let busy = false;
+async function poll() {
+  if (!api || busy || document.hidden) return; // paused while the tab is hidden
+  busy = true;
+  try {
+    const r = await fetch(url(), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status === 403 ? "Wrong dashboard key" : "HTTP " + r.status);
+    render(await r.json());
+    setUpdated("Live · refreshed " + new Date().toLocaleTimeString(), true);
+    $("error").textContent = "";
+  } catch (e) {
+    setUpdated("Connection problem", false);
+    $("error").textContent = "Could not load data: " + e.message + ". Check the URL, the key and the Function URL CORS settings.";
+    $("settings").classList.add("open");
+  } finally { busy = false; }
+}
+
+/* What the buzzer is really doing. buzzer/state is only the cloud test switch;
+ * the alarm beep is decided on the node. "Silenced" is remembered here when
+ * Buzzer OFF is pressed during an alarm, and forgotten when the alarm ends. */
+const silenced = { 3: false, 4: false };
+const alarmNow = { 3: false, 4: false };
+function buzzerText(node, st, alarm, why) {
+  alarmNow[node] = alarm;
+  if (!alarm) silenced[node] = false;
+  if (st && st.buzzer === "ON") return "test ON (cloud)";
+  if (alarm && !silenced[node]) return "sounding (" + why + ")";
+  if (alarm) return "silenced (" + why + " still on)";
+  return "off";
+}
+
+async function buzzer(node, cmd) {
+  if (!api) return;
+  const ids = node === 3 ? ["b3On", "b3Off", "buzzer3"] : ["bOn", "bOff", "buzzer"];
+  $(ids[0]).disabled = $(ids[1]).disabled = true;
+  try {
+    const r = await fetch(url(), { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ buzzer: cmd, node }) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    if (cmd === "OFF" && alarmNow[node]) silenced[node] = true;
+    $(ids[2]).textContent = cmd === "ON" ? "test ON (sending...)" : "off (sending...)";
+  } catch (e) { alert("Buzzer command failed: " + e.message); }
+  finally { $(ids[0]).disabled = $(ids[1]).disabled = false; }
+}
+$("bOn").onclick = () => buzzer(4, "ON");
+$("bOff").onclick = () => buzzer(4, "OFF");
+$("b3On").onclick = () => buzzer(3, "ON");
+$("b3Off").onclick = () => buzzer(3, "OFF");
+
+gauge("g3", null, 60, 40, "#f6b443", "40 °C");
+gauge("g4", null, 5, 3, "#22c3b0", "3× clean air");
+poll(); setInterval(poll, POLL_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+</script>
+</body>
+</html>
